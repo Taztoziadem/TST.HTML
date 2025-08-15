@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>شات BOT 6G</title>
+<style>
+  :root{
+    --bg:#f3e8dd;          /* خلفية الصفحة */
+    --card:#f7efe6;        /* خلفية الحاوية */
+    --bubble-other:#fff8f3;
+    --bubble-mine:#e7d3bf;
+    --accent:#b36b2a;      /* بني دافئ */
+    --accent-2:#8a4b24;
+    --text:#2b2b2b;
+    --muted:#7a6b63;
+  }
+  html,body{height:100%;margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial; background:linear-gradient(180deg,var(--bg),#efe3d3); color:var(--text); -webkit-font-smoothing:antialiased;}
+  .wrap{max-width:720px;margin:18px auto;padding:12px;box-sizing:border-box; min-height:calc(100vh - 36px);}
+
+  /* بطاقة مركزية */
+  .panel{
+    background:var(--card); border-radius:14px; box-shadow:0 8px 30px rgba(0,0,0,0.08); overflow:hidden;
+    display:flex; flex-direction:column; height:calc(100vh - 56px);
+  }
+
+  /* --- Welcome screen --- */
+  #welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px;gap:14px}
+  .logo-circle{width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,#fff9,#ffffff66);display:flex;align-items:center;justify-content:center;font-size:28px}
+  .welcome-title{font-size:20px;font-weight:700;color:var(--accent-2)}
+  .welcome-sub{font-size:13px;color:var(--muted);margin-top:4px}
+  .name-input{
+    width:100%;max-width:420px;padding:12px 14px;border-radius:12px;border:none;font-size:16px;outline:none;background:#fff;
+    box-shadow:inset 0 1px 0 rgba(0,0,0,0.03);
+  }
+  .btn-primary{
+    padding:12px 16px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-weight:700;font-size:16px;cursor:pointer;
+    box-shadow:0 6px 14px rgba(138,75,36,0.18);
+  }
+  .btn-primary:active{transform:translateY(1px)}
+
+  /* --- Chat app --- */
+  #app{display:none;flex-direction:column;height:100%;}
+  header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid rgba(0,0,0,0.04);background:linear-gradient(90deg, rgba(255,255,255,0.03), transparent)}
+  .head-logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#fff5,#ffffff33);display:flex;align-items:center;justify-content:center;font-weight:700}
+  header h1{margin:0;font-size:18px;color:var(--accent-2)}
+  header .sub{font-size:12px;color:var(--muted)}
+
+  .chat{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px;background:transparent}
+
+  .msg-row{display:flex;flex-direction:column;max-width:86%}
+  .msg-row.mine{align-self:flex-end;align-items:flex-end}
+  .msg-row.other{align-self:flex-start;align-items:flex-start}
+
+  .bubble{
+    padding:12px 14px;border-radius:14px;box-shadow:0 4px 12px rgba(0,0,0,0.05);font-size:16px;line-height:1.35;white-space:pre-wrap;
+  }
+  .bubble .who{font-weight:700;margin-bottom:8px;color:var(--accent-2);font-size:14px}
+  .bubble .meta{font-size:11px;color:var(--muted);margin-top:8px;text-align:left}
+  .bubble.other{background:var(--bubble-other);border:1px solid rgba(0,0,0,0.02)}
+  .bubble.mine{background:var(--bubble-mine);border:1px solid rgba(0,0,0,0.03)}
+
+  .link-btn{display:inline-block;padding:8px 12px;background:var(--accent);color:#fff;border-radius:10px;text-decoration:none;margin-top:8px;font-weight:700;font-size:14px}
+  .link-btn:active{opacity:0.9}
+
+  /* verification bar */
+  .progress-wrap{width:100%;background:rgba(0,0,0,0.03);border-radius:8px;height:12px;margin-top:8px;overflow:hidden}
+  .progress-bar{height:100%;width:0%;background:linear-gradient(90deg,#8bc34a,#4caf50);transition:width 0.3s linear}
+
+  /* composer */
+  .composer{display:flex;gap:10px;padding:12px;border-top:1px solid rgba(0,0,0,0.04);background:linear-gradient(180deg, rgba(255,255,255,0.03), transparent)}
+  .composer input{flex:1;padding:12px;border-radius:12px;border:1px solid rgba(0,0,0,0.04);font-size:16px;outline:none;background:#fff}
+  .composer button{padding:12px 14px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-weight:800;cursor:pointer}
+  .composer button:disabled{opacity:0.5;cursor:not-allowed}
+
+  /* responsive tweaks */
+  @media (max-width:420px){
+    .wrap{padding:8px}
+    .panel{border-radius:12px}
+    .welcome-title{font-size:18px}
+    .bubble{font-size:15px}
+    .composer input{font-size:15px;padding:10px}
+    .composer button{padding:10px 12px}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="panel">
+
+      <!-- Welcome -->
+      <div id="welcome">
+        <div class="logo-circle">💬</div>
+        <div class="welcome-title">شات BOT 6G</div>
+        <div class="welcome-sub">أدخل اسمك ثم اضغط DONE للمتابعة</div>
+        <input id="nameInput" class="name-input" type="text" placeholder="مثال: محمد">
+        <button id="doneBtn" class="btn-primary">DONE</button>
+      </div>
+
+      <!-- App -->
+      <div id="app">
+        <header>
+          <div class="head-logo">🔥</div>
+          <div>
+            <h1>BOT 6G</h1>
+            <div class="sub">ردود تلقائية وميزة التحقق</div>
+          </div>
+          <div style="flex:1"></div>
+        </header>
+
+        <div id="chat" class="chat" aria-live="polite"></div>
+
+        <div class="composer">
+          <input id="textInput" type="text" placeholder="اكتب رسالتك..." autocomplete="off">
+          <button id="sendBtn">إرسال</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+(function(){
+  // ----- الردود (نفس نصوصك متعددة الأسطر) -----
+  const botReplies = {
+    "مرحبا": `مرحبا بكم في اقوى بوت في الحزائر 🇩🇿
+تفعيل انترنات مجاني 🤯
+BY:TAZTOZI ADEM
+
+ارسل "تسجيل"`,
+    "تسجيل": `يرجى إدخال أرقام جيزي او أوريدو فقط !📱
+
+ثم ارسل كلمة "هدية" 🎁`,
+    "هدية": `هناك شرط واحد ☝: 
+تابع المطور♥: 
+https://www.facebook.com/profile.php?id=61556448710533
+
+انا اعدك انني حقيقي ❤
+
+ثم ارسل "تحقق"`,
+    "تحقق": `جار التحقق 🧐... 
+الرقم: 05××××××× انتظر... 
+مبرووووووك 🖤
+تم تفعيل 6جيغا بنجاح🥳`,
+    "نيك مك": `نبك طيز مك قحبة ومك نسيتها
+تبالك تسبني خلاص
+نيك حتشون يماك روح تعطي`
+  };
+
+  // عناصر DOM
+  const welcome = document.getElementById('welcome');
+  const doneBtn = document.getElementById('doneBtn');
+  const nameInput = document.getElementById('nameInput');
+  const app = document.getElementById('app');
+  const chatEl = document.getElementById('chat');
+  const textInput = document.getElementById('textInput');
+  const sendBtn = document.getElementById('sendBtn');
+
+  let userName = '';
+  let isVerifying = false;
+  let currentVerification = null;
+
+  // تهرب نص من html
+  function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // تحويل روابط في نص إلى زر قابل للنقر
+  function appendTextWithLinks(container, text){
+    const urlRegex = /(https?:\/\/[^\s]+)/gi;
+    let last = 0;
+    let match;
+    while ((match = urlRegex.exec(text)) !== null){
+      const start = match.index;
+      const url = match[0];
+      const before = text.slice(last, start);
+      if(before) container.appendChild(document.createTextNode(before));
+      const a = document.createElement('a');
+      a.className = 'link-btn';
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = 'متابعة المطور';
+      container.appendChild(a);
+      last = start + url.length;
+    }
+    const rest = text.slice(last);
+    if(rest) container.appendChild(document.createTextNode(rest));
+  }
+
+  // إضافة رسالة (ترجع الفقاعة لإنشاء عناصر تكميلية)
+  function addMessage(user, text, mine){
+    const row = document.createElement('div');
+    row.className = 'msg-row ' + (mine ? 'mine' : 'other');
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble ' + (mine ? 'mine' : 'other');
+
+    const who = document.createElement('div');
+    who.className = 'who';
+    who.textContent = user;
+    bubble.appendChild(who);
+
+    // نص متعدد الاسطر + روابط
+    const lines = String(text).split(/\r?\n/);
+    lines.forEach((ln, idx) => {
+      appendTextWithLinks(bubble, ln);
+      if(idx < lines.length - 1) bubble.appendChild(document.createElement('br'));
+    });
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = new Date().toLocaleTimeString();
+    bubble.appendChild(meta);
+
+    row.appendChild(bubble);
+    chatEl.appendChild(row);
+    chatEl.scrollTop = chatEl.scrollHeight;
+    return bubble;
+  }
+
+  // escape regex
+  function escapeRegex(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  // البحث عن مفتاح البوت داخل النص (حتى لو داخل جملة)
+  function findBotKeyInText(text){
+    if(!text) return null;
+    const lower = text.toLowerCase();
+    for(const key of Object.keys(botReplies)){
+      const k = key.toLowerCase();
+      // نبحث عن الكلمة كحد بمسافات أو علامات ترقيم أو بداية/نهاية السطر
+      const pat = new RegExp('(^|[\\s\\.,!؟\\-\\_\\:\\;\\(\\)\\[\\]\"])' + escapeRegex(k) + '([\\s\\.,!؟\\-\\_\\:\\;\\(\\)\\[\\]\"]|$)', 'i');
+      if(pat.test(lower)) return key;
+    }
+    return null;
+  }
+
+  // بدء عملية التحقق (30 ثانية)، تعطيل الادخال، عرض شريط وعد تنازلي داخل فقاعة البوت
+  function startVerificationFlow(){
+    if(isVerifying) return;
+    isVerifying = true;
+    textInput.disabled = true;
+    sendBtn.disabled = true;
+
+    // نعرض فقاعة بوت مؤقتة تحتوي شريط وعداد
+    const bubble = addMessage('BOT 6G 🔥', 'جار التحقق ...', false);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'progress-wrap';
+    const bar = document.createElement('div');
+    bar.className = 'progress-bar';
+    wrap.appendChild(bar);
+    bubble.appendChild(wrap);
+
+    const cd = document.createElement('div');
+    cd.style.marginTop = '8px';
+    cd.style.fontSize = '13px';
+    cd.style.color = 'var(--muted)';
+    bubble.appendChild(cd);
+
+    let total = 30;
+    let remaining = total;
+    cd.textContent = `الانتظار: ${remaining} ثانية`;
+
+    // استخدم setInterval للعد
+    currentVerification = setInterval(() => {
+      remaining--;
+      const pct = Math.round(((total - remaining) / total) * 100);
+      bar.style.width = pct + '%';
+      cd.textContent = `الانتظار: ${remaining} ثانية`;
+
+      if(remaining <= 0){
+        clearInterval(currentVerification);
+        currentVerification = null;
+        // إزالة الشريط والعداد من الفقاعة القديمة لتوضيح الانتهاء، ثم عرض النص النهائي
+        setTimeout(() => {
+          // ازالة عناصر الحالة من الفقاعة (نمسحها)
+          wrap.remove();
+          cd.remove();
+          // عرض النتيجة النهائية من botReplies['تحقق']
+          const final = botReplies['تحقق'] || 'انتهى التحقق';
+          addMessage('BOT 6G 🔥', final, false);
+          // إعادة تفعيل الإدخال
+          isVerifying = false;
+          textInput.disabled = false;
+          sendBtn.disabled = false;
+        }, 600);
+      }
+    }, 1000);
+
+    // بداية حركة صغيرة لإظهار استجابة
+    setTimeout(()=> { bar.style.width = '4%'; }, 120);
+  }
+
+  // عند إرسال مستخدم
+  function sendAction(){
+    if(isVerifying) return; // ممنوع الإرسال أثناء التحقق
+    const txt = textInput.value.trim();
+    if(!txt) return;
+    addMessage(userName, txt, true);
+    textInput.value = '';
+    textInput.focus();
+
+    const key = findBotKeyInText(txt);
+    if(!key) return;
+
+    if(key === 'تحقق'){
+      // نبدأ سير التحقق
+      setTimeout(startVerificationFlow, 450);
+      return;
+    }
+
+    // رد عادي
+    const reply = botReplies[key];
+    if(reply) setTimeout(()=> addMessage('BOT 6G 🔥', reply, false), 600);
+  }
+
+  // زر DONE
+  doneBtn.addEventListener('click', ()=>{
+    const nm = nameInput.value.trim();
+    if(!nm){ alert('الرجاء إدخال اسمك'); return; }
+    userName = nm;
+    welcome.style.display = 'none';
+    app.style.display = 'flex';
+    // الرسالة الأولى من البوت (نستخدم 'مرحبا')
+    const first = botReplies['مرحبا'] || 'مرحبا!';
+    setTimeout(()=> addMessage('BOT 6G 🔥', first, false), 300);
+  });
+
+  // أحداث الارسال
+  sendBtn.addEventListener('click', sendAction);
+  textInput.addEventListener('keydown', function(e){ if(e.key === 'Enter') sendAction(); });
+
+  // منع السحب الإفتراضي لصفحة (تجربة تطبيقية)
+  document.addEventListener('touchmove', function(e){ /* allow */ }, {passive:true});
+
+})();
+</script>
+</body>
+  </html>
